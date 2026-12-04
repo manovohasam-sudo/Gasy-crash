@@ -8,10 +8,10 @@
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #0c0e14; font-family: system-ui, -apple-system, sans-serif; color: #fff; }
 
-    /* Alerte portrait */
+    /* Alerte portrait uniquement */
     #portrait-lock {
       display: none; position: fixed; inset: 0; z-index: 999;
-      background: #090b10; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px;
+      background: #090b10; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px;
     }
     @media screen and (orientation: portrait) {
       #portrait-lock { display: flex; }
@@ -21,16 +21,16 @@
     #app { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
     canvas#game-canvas { width: 100%; height: 100%; display: block; }
 
-    /* Écran d'ouverture */
+    /* Écran d'ouverture compact pour garantir que JOUER reste visible en paysage */
     #splash {
       position: absolute; inset: 0; z-index: 50;
       display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-      padding: 18px 28px;
+      padding: 10px 20px 14px;
       background: radial-gradient(circle at 50% 35%, rgba(255,140,0,0.35), transparent 65%),
                   linear-gradient(180deg, #1b1229 0%, #3b1c24 55%, #16100e 100%);
     }
     .top-bar { width: 100%; display: flex; justify-content: space-between; align-items: center; }
-    .mg-flag { display: flex; width: 42px; height: 28px; border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.4); }
+    .mg-flag { display: flex; width: 38px; height: 24px; border-radius: 4px; overflow: hidden; border: 1px solid rgba(255,255,255,0.4); }
     .mg-white { width: 33.3%; background: #fff; }
     .mg-right { width: 66.7%; display: flex; flex-direction: column; }
     .mg-red { height: 50%; background: #fc3d32; }
@@ -38,121 +38,120 @@
 
     .title-box { text-align: center; }
     .title-box h1 {
-      font-size: clamp(28px, 6vw, 58px); font-weight: 900; font-style: italic; letter-spacing: 2px;
+      font-size: clamp(24px, 5vw, 48px); font-weight: 900; font-style: italic; letter-spacing: 1.5px;
       background: linear-gradient(180deg, #fff 15%, #ffb703 55%, #fb5607 95%);
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-      filter: drop-shadow(0 4px 0 #420e04);
+      filter: drop-shadow(0 3px 0 #420e04);
     }
-    .title-box p { color: #ffd166; font-weight: 700; font-size: 13px; letter-spacing: 1.5px; margin-top: 4px; }
+    .title-box p { color: #ffd166; font-weight: 700; font-size: 11px; letter-spacing: 1.2px; margin-top: 2px; }
 
-    .menu-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+    .menu-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
     select, .btn {
-      padding: 10px 16px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.22);
-      background: rgba(15, 20, 32, 0.85); color: #fff; font-weight: 700; font-size: 13px; cursor: pointer;
+      padding: 7px 12px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(15, 20, 32, 0.88); color: #fff; font-weight: 700; font-size: 12px; cursor: pointer;
     }
     .btn-play {
-      padding: 13px 40px; font-size: 20px; font-weight: 900; border-radius: 12px;
+      padding: 10px 36px; font-size: 18px; font-weight: 900; border-radius: 12px;
       background: linear-gradient(180deg, #ff7b00, #d92b04); border: 2px solid #ffe066;
-      box-shadow: 0 5px 0 #6e1500; cursor: pointer; color: #fff;
+      box-shadow: 0 4px 0 #6e1500; cursor: pointer; color: #fff;
     }
-    .btn-play:active { transform: translateY(3px); box-shadow: 0 2px 0 #6e1500; }
+    .btn-play:active { transform: translateY(2px); box-shadow: 0 2px 0 #6e1500; }
+
+    #status-msg {
+      font-size: 11px; color: #ffd166; background: rgba(0,0,0,0.55);
+      padding: 4px 10px; border-radius: 8px; margin-top: 4px;
+    }
 
     /* Intro cinématique */
     #intro-banner {
-      display: none; position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%);
-      z-index: 30; background: rgba(0,0,0,0.75); border: 1px solid #ffb703;
-      padding: 10px 22px; border-radius: 999px; font-weight: 800; font-size: 14px; color: #ffe066;
+      display: none; position: absolute; bottom: 20px; left: 50%; transform: translateX(-50%);
+      z-index: 30; background: rgba(0,0,0,0.78); border: 1px solid #ffb703;
+      padding: 8px 20px; border-radius: 999px; font-weight: 800; font-size: 13px; color: #ffe066;
     }
 
     /* HUD en course */
-    #hud { display: none; position: absolute; inset: 0; z-index: 20; pointer-events: none; padding: 12px 16px; }
+    #hud { display: none; position: absolute; inset: 0; z-index: 20; pointer-events: none; padding: 10px 14px; }
     .hud-top { display: flex; justify-content: space-between; align-items: flex-start; }
     .hud-card {
       background: rgba(10, 14, 24, 0.72); border: 1px solid rgba(255,255,255,0.16);
-      border-radius: 10px; padding: 8px 12px; font-size: 12px; font-weight: 800; line-height: 1.45;
+      border-radius: 10px; padding: 7px 11px; font-size: 11px; font-weight: 800; line-height: 1.4;
     }
     .hud-center-top { pointer-events: auto; display: flex; gap: 8px; }
     .small-btn {
-      padding: 7px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25);
-      background: rgba(15,20,30,0.82); color: #fff; font-weight: 800; font-size: 12px; cursor: pointer;
+      padding: 6px 11px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.25);
+      background: rgba(15,20,30,0.85); color: #fff; font-weight: 800; font-size: 11px; cursor: pointer;
     }
 
     .hud-bottom {
-      position: absolute; bottom: 12px; left: 16px; right: 16px;
+      position: absolute; bottom: 10px; left: 14px; right: 14px;
       display: flex; justify-content: space-between; align-items: flex-end;
     }
-    .pad-left { pointer-events: auto; display: flex; gap: 10px; align-items: center; }
+    .pad-left { pointer-events: auto; display: flex; gap: 8px; align-items: center; }
     .touch-btn {
-      width: 58px; height: 58px; border-radius: 14px;
-      background: rgba(20, 26, 38, 0.72); border: 2px solid rgba(255,255,255,0.25);
-      color: #fff; font-weight: 900; font-size: 16px; display: flex; align-items: center; justify-content: center;
+      width: 54px; height: 54px; border-radius: 13px;
+      background: rgba(20, 26, 38, 0.75); border: 2px solid rgba(255,255,255,0.25);
+      color: #fff; font-weight: 900; font-size: 15px; display: flex; align-items: center; justify-content: center;
     }
     .touch-btn:active { background: rgba(255, 140, 0, 0.65); transform: scale(0.95); }
 
     .center-bars {
-      width: 220px; background: rgba(10,14,24,0.75); border: 1px solid rgba(255,255,255,0.18);
-      border-radius: 10px; padding: 8px 10px; font-size: 11px; font-weight: 800;
+      width: 205px; background: rgba(10,14,24,0.75); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 10px; padding: 7px 10px; font-size: 11px; font-weight: 800;
     }
-    .bar-bg { width: 100%; height: 9px; background: rgba(255,255,255,0.14); border-radius: 6px; overflow: hidden; margin: 4px 0 7px; }
+    .bar-bg { width: 100%; height: 8px; background: rgba(255,255,255,0.14); border-radius: 6px; overflow: hidden; margin: 3px 0 6px; }
     .hp-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff3b30, #34c759); }
     .nitro-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #00b4d8, #48cae4); }
 
-    .actions-right { pointer-events: auto; display: grid; grid-template-columns: repeat(3, 54px); gap: 8px; }
+    .actions-right { pointer-events: auto; display: grid; grid-template-columns: repeat(3, 50px); gap: 6px; }
     .act-btn {
-      height: 50px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.28);
-      background: rgba(25, 30, 45, 0.8); color: #fff; font-size: 10px; font-weight: 900;
+      height: 46px; border-radius: 11px; border: 1px solid rgba(255,255,255,0.28);
+      background: rgba(25, 30, 45, 0.82); color: #fff; font-size: 10px; font-weight: 900;
       display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer;
     }
     .act-btn:active { background: rgba(255, 100, 0, 0.75); }
 
     /* Overlay Cockpit POV */
-    #cockpit-overlay {
-      display: none; position: absolute; inset: 0; z-index: 12; pointer-events: none;
-    }
-    .mirrors-top {
-      position: absolute; top: 54px; left: 50%; transform: translateX(-50%);
-      display: flex; gap: 18px;
-    }
+    #cockpit-overlay { display: none; position: absolute; inset: 0; z-index: 12; pointer-events: none; }
+    .mirrors-top { position: absolute; top: 50px; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; }
     .mirror-box {
-      width: 125px; height: 52px; border-radius: 8px;
+      width: 118px; height: 46px; border-radius: 8px;
       background: rgba(12, 18, 28, 0.82); border: 2px solid #8d99ae;
       display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #edf2f4;
     }
     .dash-bottom {
       position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
-      width: 440px; max-width: 78%; height: 78px;
-      background: rgba(24, 18, 16, 0.85); border-top: 3px solid #ff9f1c; border-radius: 18px 18px 0 0;
-      display: flex; align-items: center; justify-content: space-around; padding: 0 14px;
+      width: 420px; max-width: 76%; height: 70px;
+      background: rgba(24, 18, 16, 0.85); border-top: 3px solid #ff9f1c; border-radius: 16px 16px 0 0;
+      display: flex; align-items: center; justify-content: space-around; padding: 0 12px;
     }
     .wheel-icon {
-      width: 48px; height: 48px; border-radius: 50%; border: 5px solid #e0e1dd;
-      display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900;
-      transition: transform 0.08s linear;
+      width: 44px; height: 44px; border-radius: 50%; border: 4px solid #e0e1dd;
+      display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 900;
     }
     .gear-box {
-      background: #111; border: 1px solid #ff9f1c; padding: 6px 10px; border-radius: 8px;
-      font-size: 12px; font-weight: 900; color: #ffd166; text-align: center;
+      background: #111; border: 1px solid #ff9f1c; padding: 5px 9px; border-radius: 8px;
+      font-size: 11px; font-weight: 900; color: #ffd166; text-align: center;
     }
 
-    /* Modale Garage / Paramètres / Pause */
+    /* Modales */
     .modal {
       display: none; position: fixed; inset: 0; z-index: 80;
-      background: rgba(0, 0, 0, 0.82); align-items: center; justify-content: center; padding: 16px;
+      background: rgba(0, 0, 0, 0.84); align-items: center; justify-content: center; padding: 14px;
     }
     .modal-card {
-      width: 100%; max-width: 520px; background: #141926; border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 16px; padding: 18px; max-height: 88vh; overflow-y: auto;
+      width: 100%; max-width: 500px; background: #141926; border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 14px; padding: 16px; max-height: 88vh; overflow-y: auto;
     }
-    .modal-card h2 { margin-bottom: 12px; color: #ffb703; font-size: 18px; }
-    .modal-row { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; gap: 10px; font-size: 13px; }
+    .modal-card h2 { margin-bottom: 10px; color: #ffb703; font-size: 17px; }
+    .modal-row { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; gap: 10px; font-size: 12px; }
   </style>
 </head>
 <body>
 
   <div id="portrait-lock">
-    <div style="font-size:40px; margin-bottom:10px;">🔄📱</div>
+    <div style="font-size:36px; margin-bottom:8px;">🔄📱</div>
     <h2>Tournez votre appareil en mode paysage</h2>
-    <p style="color:#aaa; margin-top:6px; font-size:13px;">Gasy Rocket Rush se joue uniquement à l'horizontale.</p>
+    <p style="color:#aaa; margin-top:4px; font-size:12px;">Gasy Rocket Rush se joue à l'horizontale.</p>
   </div>
 
   <div id="app">
@@ -161,14 +160,14 @@
     <!-- Écran d'ouverture -->
     <div id="splash">
       <div class="top-bar">
-        <div style="display:flex; align-items:center; gap:8px; font-weight:800; font-size:13px;">
+        <div style="display:flex; align-items:center; gap:8px; font-weight:800; font-size:12px;">
           <div class="mg-flag">
             <div class="mg-white"></div>
             <div class="mg-right"><div class="mg-red"></div><div class="mg-green"></div></div>
           </div>
           <span>MADAGASCAR 3D</span>
         </div>
-        <div style="font-size:12px; font-weight:800; color:#ffd166;" id="splash-coins">🪙 0</div>
+        <div style="font-size:12px; font-weight:800; color:#ffd166;" id="splash-coins">🪙 5000</div>
       </div>
 
       <div class="title-box">
@@ -190,6 +189,7 @@
           <button class="btn" id="open-garage-btn">🔧 Garage (Niv. <span id="car-lvl-label">1</span>)</button>
           <button class="btn" id="open-settings-btn">⚙️ Réglages</button>
         </div>
+        <div id="status-msg">Démarrage libre • Aucune pièce requise pour jouer</div>
       </div>
 
       <div>
@@ -198,7 +198,7 @@
     </div>
 
     <!-- Bannière cinématique pré-départ -->
-    <div id="intro-banner">Pilote en approche du buggy... Moteur prêt !</div>
+    <div id="intro-banner">Pilote en approche du buggy... Démarrage moteur !</div>
 
     <!-- Overlay Cockpit -->
     <div id="cockpit-overlay">
@@ -225,7 +225,7 @@
           <button class="small-btn" id="menu-back-btn">MENU</button>
         </div>
         <div class="hud-card" id="hud-right" style="text-align:right;">
-          ANNEAUX : 0/20<br/>TEMPS : 00:00
+          ANNEAUX : 0/16<br/>CHRONO : 00:00
         </div>
       </div>
 
@@ -233,7 +233,7 @@
         <div class="pad-left">
           <button class="touch-btn" id="btn-left">◀</button>
           <button class="touch-btn" id="btn-right">▶</button>
-          <button class="touch-btn" id="btn-gas" style="width:52px; font-size:11px;">GAZ</button>
+          <button class="touch-btn" id="btn-gas" style="width:50px; font-size:11px;">GAZ</button>
         </div>
 
         <div class="center-bars">
@@ -261,7 +261,7 @@
       <h2>🔧 Garage &amp; Évolution (Niveau 1 → 30)</h2>
       <div class="modal-row">
         <span>Pièces disponibles :</span>
-        <strong id="garage-coins">0</strong>
+        <strong id="garage-coins">5000</strong>
       </div>
       <div class="modal-row">
         <span>Véhicule :</span>
@@ -274,7 +274,7 @@
       </div>
       <div class="modal-row">
         <span>Niveau actuel : <strong id="garage-lvl">1</strong> / 30</span>
-        <button class="small-btn" id="upgrade-btn">Améliorer (+1 Niv. — 150 🪙)</button>
+        <button class="small-btn" id="upgrade-btn">+1 Niv. (Gratuit / 100 🪙)</button>
       </div>
       <p style="font-size:12px; color:#a8dadc; margin:8px 0;" id="kit-status">
         Paliers visuels : Niv. 10 (Pare-chocs renforcé), Niv. 20 (Aileron &amp; kit), Niv. 30 (Tourelle lourde).
@@ -288,7 +288,7 @@
   <!-- Modale Paramètres -->
   <div class="modal" id="settings-modal">
     <div class="modal-card">
-      <h2>⚙️ Paramètres (100% Offline)</h2>
+      <h2>⚙️ Paramètres (Sauvegarde Locale)</h2>
       <div class="modal-row">
         <span>Qualité graphique :</span>
         <select id="quality-select">
@@ -309,22 +309,23 @@
 
   <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script>
-    // --- 1. SAUVEGARDE LOCALE (LOCALSTORAGE) ---
-    const SAVE_KEY = 'gasy_rocket_rush_save_v1';
+    const SAVE_KEY = 'gasy_rocket_rush_save_v2';
     const defaultSave = {
-      coins: 500,
+      coins: 5000,
       level: 1,
       vehicle: 'buggy',
       quality: 'medium',
       volume: 0.6
     };
     let saveData = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null') || { ...defaultSave };
+    if (typeof saveData.coins !== 'number' || saveData.coins <= 0) saveData.coins = 5000;
+    if (!saveData.level || saveData.level < 1) saveData.level = 1;
+
     function persistSave() {
       localStorage.setItem(SAVE_KEY, JSON.stringify(saveData));
       updateMenuUI();
     }
 
-    // --- 2. SYNTHÈSE AUDIO OFFLINE (WEB AUDIO API) ---
     class SoundEngine {
       constructor() { this.ctx = null; }
       ensureCtx() {
@@ -332,7 +333,7 @@
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
           if (AudioCtx) this.ctx = new AudioCtx();
         }
-        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
       }
       playTone(freq, duration, type = 'sawtooth', gainVal = 0.12) {
         if (saveData.volume <= 0) return;
@@ -356,11 +357,11 @@
     }
     const sfx = new SoundEngine();
 
-    // --- 3. RÉFÉRENCES UI ---
     const splashEl = document.getElementById('splash');
     const hudEl = document.getElementById('hud');
     const introBanner = document.getElementById('intro-banner');
     const cockpitOverlay = document.getElementById('cockpit-overlay');
+    const statusMsg = document.getElementById('status-msg');
 
     function updateMenuUI() {
       document.getElementById('splash-coins').textContent = `🪙 ${saveData.coins}`;
@@ -379,80 +380,61 @@
     }
     updateMenuUI();
 
-    // --- 4. SCÈNE THREE.JS & CIRCUIT LAC ANOSY ---
-    const canvas = document.getElementById('game-canvas');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    const hasThree = typeof window.THREE !== 'undefined';
+    let renderer = null, scene = null, camera = null, ambientLight = null, worldGroup = null;
+    let trees = [], potholes = [], pedestrians = [], animals = [], rings = [], enemies = [];
+    let playerCar = null;
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.2, 600);
-
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
-    scene.add(ambientLight);
-    const dirLight = new THREE.DirectionalLight(0xfff1d0, 1.1);
-    dirLight.position.set(60, 90, 40);
-    scene.add(dirLight);
-
-    const worldGroup = new THREE.Group();
-    scene.add(worldGroup);
-
-    let trees = [];
-    let potholes = [];
-    let pedestrians = [];
-    let animals = [];
-    let rings = [];
-    let enemies = [];
+    if (hasThree) {
+      const canvas = document.getElementById('game-canvas');
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.2, 600);
+      ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
+      scene.add(ambientLight);
+      const dirLight = new THREE.DirectionalLight(0xfff1d0, 1.1);
+      dirLight.position.set(60, 90, 40);
+      scene.add(dirLight);
+      worldGroup = new THREE.Group();
+      scene.add(worldGroup);
+    } else {
+      statusMsg.textContent = 'Three.js non chargé — mode course simplifié actif sans blocage';
+    }
 
     function clearWorld() {
+      if (!hasThree || !worldGroup) return;
       while (worldGroup.children.length > 0) {
         worldGroup.remove(worldGroup.children[0]);
       }
       trees = []; potholes = []; pedestrians = []; animals = []; rings = []; enemies = [];
     }
 
-    function buildMadagascarWorld(cityKey, modeKey) {
-      clearWorld();
-
-      const isDark = modeKey === 'darkness';
-      scene.background = new THREE.Color(isDark ? 0x090d1a : 0x67a8e0);
-      scene.fog = new THREE.FogExp2(isDark ? 0x0b1021 : 0x8ecae6, isDark ? 0.012 : 0.0035);
-      ambientLight.intensity = isDark ? 0.35 : 0.75;
-
-      // Sol principal
-      const groundColor = cityKey === 'morondava' ? 0xc85a32 : (cityKey === 'toamasina' ? 0x4a7c59 : 0x5c7a45);
-      const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(420, 420),
-        new THREE.MeshStandardMaterial({ color: groundColor, roughness: 0.9 })
+    function createCarMesh(bodyColor, level) {
+      if (!hasThree) return null;
+      const group = new THREE.Group();
+      const chassis = new THREE.Mesh(
+        new THREE.BoxGeometry(2.2, 1.0, 4.0),
+        new THREE.MeshStandardMaterial({ color: bodyColor, roughness: 0.45 })
       );
-      ground.rotation.x = -Math.PI / 2;
-      worldGroup.add(ground);
+      chassis.position.y = 0.8;
+      group.add(chassis);
 
-      // Lac Anosy (boucle centrale)
-      const lakeRadius = 46;
-      const lake = new THREE.Mesh(
-        new THREE.CircleGeometry(lakeRadius, 40),
-        new THREE.MeshStandardMaterial({ color: 0x1d6fa5, roughness: 0.25, metalness: 0.2 })
-      );
-      lake.rotation.x = -Math.PI / 2;
-      lake.position.y = 0.06;
-      worldGroup.add(lake);
+      if (level >= 10) {
+        const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: 0xadb5bd, metalness: 0.7 }));
+        bumper.position.set(0, 0.65, 2.15);
+        group.add(bumper);
+      }
+      if (level >= 20) {
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.2, 0.8), new THREE.MeshStandardMaterial({ color: 0xffb703 }));
+        wing.position.set(0, 1.65, -1.7);
+        group.add(wing);
+      }
+      if (level >= 30) {
+        const turret = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.45, 0.9, 10), new THREE.MeshStandardMaterial({ color: 0x2b2d42, metalness: 0.8 }));
+        turret.rotation.x = Math.PI / 2;
+        turret.position.set(0, 1.55, 0.4);
+        group.add(turret);
+      }
 
-      // Îlot central + Monument / Obélisque
-      const island = new THREE.Mesh(
-        new THREE.CylinderGeometry(8, 9.5, 1.2, 24),
-        new THREE.MeshStandardMaterial({ color: 0x7a6f5d })
-      );
-      island.position.y = 0.4;
-      worldGroup.add(island);
-
-      const monument = new THREE.Mesh(
-        new THREE.ConeGeometry(1.5, 12, 4),
-        new THREE.MeshStandardMaterial({ color: 0xd8cfc2 })
-      );
-      monument.position.y = 6.5;
-      worldGroup.add(monument);
-
-      // Digue reliant le bord au centre
-      const causeway = new THREE.Mesh(
-        new THREE.BoxGeometry(3.2, 0.5, lakeRadius - 6),
-        new TH
+    
