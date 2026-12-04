@@ -90,7 +90,7 @@
     .touch-btn {
       width: 54px; height: 54px; border-radius: 13px;
       background: rgba(20, 26, 38, 0.75); border: 2px solid rgba(255,255,255,0.25);
-      color: #fff; font-weight: 900; font-size: 15px; display: flex; align-items: center; justify-content: center;
+      color: #fff; font-weight: 900; font-size: 15px; display: flex; align-items: center; justify-content: center; cursor: pointer;
     }
     .touch-btn:active { background: rgba(255, 140, 0, 0.65); transform: scale(0.95); }
 
@@ -99,8 +99,8 @@
       border-radius: 10px; padding: 7px 10px; font-size: 11px; font-weight: 800;
     }
     .bar-bg { width: 100%; height: 8px; background: rgba(255,255,255,0.14); border-radius: 6px; overflow: hidden; margin: 3px 0 6px; }
-    .hp-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff3b30, #34c759); }
-    .nitro-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #00b4d8, #48cae4); }
+    .hp-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #ff3b30, #34c759); transition: width 0.15s; }
+    .nitro-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #00b4d8, #48cae4); transition: width 0.1s; }
 
     .actions-right { pointer-events: auto; display: grid; grid-template-columns: repeat(3, 50px); gap: 6px; }
     .act-btn {
@@ -116,7 +116,7 @@
     .mirror-box {
       width: 118px; height: 46px; border-radius: 8px;
       background: rgba(12, 18, 28, 0.82); border: 2px solid #8d99ae;
-      display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #edf2f4;
+      display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 800; color: #edf2f4; text-align: center;
     }
     .dash-bottom {
       position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
@@ -126,7 +126,7 @@
     }
     .wheel-icon {
       width: 44px; height: 44px; border-radius: 50%; border: 4px solid #e0e1dd;
-      display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 900; transition: transform 0.08s;
     }
     .gear-box {
       background: #111; border: 1px solid #ff9f1c; padding: 5px 9px; border-radius: 8px;
@@ -274,7 +274,7 @@
       </div>
       <div class="modal-row">
         <span>Niveau actuel : <strong id="garage-lvl">1</strong> / 30</span>
-        <button class="small-btn" id="upgrade-btn">+1 Niv. (Gratuit / 100 🪙)</button>
+        <button class="small-btn" id="upgrade-btn">+1 Niv. (100 🪙)</button>
       </div>
       <p style="font-size:12px; color:#a8dadc; margin:8px 0;" id="kit-status">
         Paliers visuels : Niv. 10 (Pare-chocs renforcé), Niv. 20 (Aileron &amp; kit), Niv. 30 (Tourelle lourde).
@@ -318,7 +318,7 @@
       volume: 0.6
     };
     let saveData = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null') || { ...defaultSave };
-    if (typeof saveData.coins !== 'number' || saveData.coins <= 0) saveData.coins = 5000;
+    if (typeof saveData.coins !== 'number' || saveData.coins < 0) saveData.coins = 5000;
     if (!saveData.level || saveData.level < 1) saveData.level = 1;
 
     function persistSave() {
@@ -354,6 +354,8 @@
       rocket() { this.playTone(680, 0.25, 'sawtooth', 0.16); }
       hit() { this.playTone(110, 0.22, 'triangle', 0.2); }
       pedestrianAlert() { this.playTone(520, 0.18, 'sine', 0.12); }
+      ring() { this.playTone(880, 0.15, 'sine', 0.14); }
+      pulse() { this.playTone(160, 0.4, 'sawtooth', 0.18); }
     }
     const sfx = new SoundEngine();
 
@@ -362,6 +364,20 @@
     const introBanner = document.getElementById('intro-banner');
     const cockpitOverlay = document.getElementById('cockpit-overlay');
     const statusMsg = document.getElementById('status-msg');
+
+    const VEHICLE_COLORS = {
+      buggy: 0xff6b00,
+      '4x4': 0x2a9d8f,
+      muscle: 0xe63946,
+      pickup: 0xf4a261
+    };
+
+    const CITY_THEMES = {
+      anosy: { ground: 0x3a5a40, road: 0x2b2d42, sky: 0x1b263b, fog: 0x1b263b, tree: 0x2d6a4f },
+      toamasina: { ground: 0x2b9348, road: 0x343a40, sky: 0x0077b6, fog: 0x0077b6, tree: 0x55a630 },
+      morondava: { ground: 0xc97b4b, road: 0x4a3525, sky: 0xe76f51, fog: 0xe76f51, tree: 0x8d5b4c },
+      fianarantsoa: { ground: 0x4f772d, road: 0x2f3e46, sky: 0x3a5a40, fog: 0x3a5a40, tree: 0x386641 }
+    };
 
     function updateMenuUI() {
       document.getElementById('splash-coins').textContent = `🪙 ${saveData.coins}`;
@@ -382,32 +398,50 @@
 
     const hasThree = typeof window.THREE !== 'undefined';
     let renderer = null, scene = null, camera = null, ambientLight = null, worldGroup = null;
-    let trees = [], potholes = [], pedestrians = [], animals = [], rings = [], enemies = [];
+    let trees = [], potholes = [], pedestrians = [], animals = [], rings = [], enemies = [], rocketsList = [];
     let playerCar = null;
+    let shieldMesh = null;
+
+    function applyQuality() {
+      if (!hasThree || !renderer) return;
+      const dpr = saveData.quality === 'high' ? Math.min(window.devicePixelRatio, 2)
+                : saveData.quality === 'medium' ? Math.min(window.devicePixelRatio, 1.5) : 1;
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    }
 
     if (hasThree) {
       const canvas = document.getElementById('game-canvas');
-      renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer = new THREE.WebGLRenderer({ canvas, antialias: saveData.quality !== 'low' });
       scene = new THREE.Scene();
       camera = new THREE.PerspectiveCamera(65, window.innerWidth / window.innerHeight, 0.2, 600);
       ambientLight = new THREE.AmbientLight(0xffffff, 0.75);
       scene.add(ambientLight);
-      const dirLight = new THREE.DirectionalLight(0xfff1d0, 1.1);
+      const dirLight = new THREE.DirectionalLight(0xfff1d0, 1.15);
       dirLight.position.set(60, 90, 40);
       scene.add(dirLight);
       worldGroup = new THREE.Group();
       scene.add(worldGroup);
+      applyQuality();
     } else {
       statusMsg.textContent = 'Three.js non chargé — mode course simplifié actif sans blocage';
     }
+
+    window.addEventListener('resize', () => {
+      if (!hasThree || !camera || !renderer) return;
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      applyQuality();
+    });
 
     function clearWorld() {
       if (!hasThree || !worldGroup) return;
       while (worldGroup.children.length > 0) {
         worldGroup.remove(worldGroup.children[0]);
       }
-      trees = []; potholes = []; pedestrians = []; animals = []; rings = []; enemies = [];
+      trees = []; potholes = []; pedestrians = []; animals = []; rings = []; enemies = []; rocketsList = [];
+      playerCar = null;
+      shieldMesh = null;
     }
 
     function createCarMesh(bodyColor, level) {
@@ -419,6 +453,23 @@
       );
       chassis.position.y = 0.8;
       group.add(chassis);
+
+      const cabin = new THREE.Mesh(
+        new THREE.BoxGeometry(1.7, 0.65, 1.8),
+        new THREE.MeshStandardMaterial({ color: 0x1d3557, roughness: 0.25 })
+      );
+      cabin.position.set(0, 1.55, -0.2);
+      group.add(cabin);
+
+      const wheelGeo = new THREE.CylinderGeometry(0.55, 0.55, 0.45, 12);
+      wheelGeo.rotateZ(Math.PI / 2);
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.8 });
+      const wheelPos = [[-1.2, 0.55, 1.3], [1.2, 0.55, 1.3], [-1.2, 0.55, -1.3], [1.2, 0.55, -1.3]];
+      wheelPos.forEach(([x, y, z]) => {
+        const w = new THREE.Mesh(wheelGeo, wheelMat);
+        w.position.set(x, y, z);
+        group.add(w);
+      });
 
       if (level >= 10) {
         const bumper = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.5, 0.5), new THREE.MeshStandardMaterial({ color: 0xadb5bd, metalness: 0.7 }));
@@ -437,4 +488,535 @@
         group.add(turret);
       }
 
-    
+      const shield = new THREE.Mesh(
+        new THREE.SphereGeometry(2.7, 16, 16),
+        new THREE.MeshBasicMaterial({ color: 0x48cae4, transparent: true, opacity: 0.28, wireframe: true })
+      );
+      shield.position.y = 1.0;
+      shield.visible = false;
+      group.add(shield);
+      group.userData.shield = shield;
+
+      return group;
+    }
+
+    // --- État de la course ---
+    const TRACK_LEN = 380;
+    const TRACK_HALF_W = 11;
+    let gameState = {
+      active: false,
+      paused: false,
+      city: 'anosy',
+      mode: 'arena',
+      x: 0,
+      z: 0,
+      speed: 0,
+      hp: 100,
+      nitro: 100,
+      rockets: 10,
+      destroyed: 0,
+      ringsCollected: 0,
+      totalRings: 16,
+      lap: 1,
+      maxLaps: 2,
+      elapsed: 0,
+      shieldTimer: 0,
+      camMode: 0, // 0: 3e personne, 1: Cockpit, 2: Vue haute
+      input: { left: false, right: false, gas: false, nitro: false }
+    };
+
+    function buildTrack(cityKey, modeKey) {
+      clearWorld();
+      const theme = CITY_THEMES[cityKey] || CITY_THEMES.anosy;
+      const isDark = modeKey === 'darkness';
+
+      if (hasThree && scene && worldGroup) {
+        const bgCol = isDark ? 0x070910 : theme.sky;
+        scene.background = new THREE.Color(bgCol);
+        scene.fog = new THREE.FogExp2(bgCol, isDark ? 0.025 : 0.0045);
+        ambientLight.intensity = isDark ? 0.22 : 0.78;
+
+        const ground = new THREE.Mesh(
+          new THREE.PlaneGeometry(180, TRACK_LEN + 120),
+          new THREE.MeshStandardMaterial({ color: theme.ground, roughness: 0.95 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.set(0, 0, (TRACK_LEN - 60) / 2);
+        worldGroup.add(ground);
+
+        const road = new THREE.Mesh(
+          new THREE.PlaneGeometry(TRACK_HALF_W * 2, TRACK_LEN + 80),
+          new THREE.MeshStandardMaterial({ color: theme.road, roughness: 0.8 })
+        );
+        road.rotation.x = -Math.PI / 2;
+        road.position.set(0, 0.02, (TRACK_LEN - 40) / 2);
+        worldGroup.add(road);
+
+        // Arbres / Baobabs sur les côtés
+        const treeCount = saveData.quality === 'low' ? 18 : 34;
+        for (let i = 0; i < treeCount; i++) {
+          const side = i % 2 === 0 ? -1 : 1;
+          const tx = side * (TRACK_HALF_W + 4 + Math.random() * 22);
+          const tz = 15 + (i / treeCount) * (TRACK_LEN - 20);
+          const tGroup = new THREE.Group();
+          const trunk = new THREE.Mesh(
+            new THREE.CylinderGeometry(cityKey === 'morondava' ? 1.1 : 0.45, cityKey === 'morondava' ? 1.5 : 0.65, 6, 8),
+            new THREE.MeshStandardMaterial({ color: theme.tree })
+          );
+          trunk.position.y = 3;
+          tGroup.add(trunk);
+          const crown = new THREE.Mesh(
+            new THREE.DodecahedronGeometry(cityKey === 'morondava' ? 2.4 : 3.2, 0),
+            new THREE.MeshStandardMaterial({ color: cityKey === 'morondava' ? 0x588157 : 0x2b9348 })
+          );
+          crown.position.y = 6.5;
+          tGroup.add(crown);
+          tGroup.position.set(tx, 0, tz);
+          worldGroup.add(tGroup);
+          trees.push(tGroup);
+        }
+
+        // Nids-de-poule
+        for (let i = 0; i < 12; i++) {
+          const hole = new THREE.Mesh(
+            new THREE.CircleGeometry(1.3, 14),
+            new THREE.MeshBasicMaterial({ color: 0x0b090a })
+          );
+          hole.rotation.x = -Math.PI / 2;
+          hole.position.set((Math.random() - 0.5) * (TRACK_HALF_W * 1.4), 0.04, 35 + i * 26);
+          worldGroup.add(hole);
+          potholes.push({ mesh: hole, hit: false });
+        }
+
+        // Anneaux bonus
+        rings = [];
+        for (let i = 0; i < gameState.totalRings; i++) {
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(2.1, 0.22, 10, 24),
+            new THREE.MeshStandardMaterial({ color: 0xffb703, emissive: 0xfb8500, emissiveIntensity: 0.4 })
+          );
+          ring.position.set(Math.sin(i * 0.9) * (TRACK_HALF_W * 0.65), 2.5, 25 + i * 21);
+          worldGroup.add(ring);
+          rings.push({ mesh: ring, collected: false });
+        }
+
+        // Ennemis (sauf en mode Loup Solitaire)
+        enemies = [];
+        if (modeKey !== 'lonewolf') {
+          const enemyCount = modeKey === 'arena' ? 4 : 3;
+          for (let i = 0; i < enemyCount; i++) {
+            const eMesh = createCarMesh(0xd90429, 5);
+            const ex = ((i % 3) - 1) * 5.5;
+            const ez = 45 + i * 35;
+            eMesh.position.set(ex, 0, ez);
+            worldGroup.add(eMesh);
+            enemies.push({
+              mesh: eMesh,
+              x: ex,
+              z: ez,
+              speed: 14 + i * 2,
+              hp: 60,
+              alive: true
+            });
+          }
+        }
+
+        // Piétons et zébus/animaux sur le bord
+        for (let i = 0; i < 6; i++) {
+          const ped = new THREE.Mesh(
+            new THREE.CapsuleGeometry(0.35, 1.1, 4, 8),
+            new THREE.MeshStandardMaterial({ color: 0xffbe0b })
+          );
+          ped.position.set((i % 2 === 0 ? -1 : 1) * (TRACK_HALF_W - 1.5), 1.0, 50 + i * 50);
+          worldGroup.add(ped);
+          pedestrians.push({ mesh: ped, alerted: false });
+        }
+
+        for (let i = 0; i < 4; i++) {
+          const zebu = new THREE.Mesh(
+            new THREE.BoxGeometry(1.4, 1.3, 2.4),
+            new THREE.MeshStandardMaterial({ color: 0x8b4513 })
+          );
+          zebu.position.set((i % 2 === 0 ? -7 : 7), 0.7, 70 + i * 75);
+          worldGroup.add(zebu);
+          animals.push({ mesh: zebu, baseX: zebu.position.x, phase: i * 1.4 });
+        }
+
+        playerCar = createCarMesh(VEHICLE_COLORS[saveData.vehicle] || 0xff6b00, saveData.level);
+        shieldMesh = playerCar.userData.shield;
+        playerCar.position.set(0, 0, 0);
+        worldGroup.add(playerCar);
+      }
+    }
+
+    function updateHUD() {
+      const posTotal = gameState.mode === 'lonewolf' ? 1 : enemies.length + 1;
+      const aliveAhead = enemies.filter(e => e.alive && e.z > gameState.z).length;
+      const rank = Math.min(posTotal, aliveAhead + 1);
+
+      const mins = String(Math.floor(gameState.elapsed / 60)).padStart(2, '0');
+      const secs = String(Math.floor(gameState.elapsed % 60)).padStart(2, '0');
+
+      document.getElementById('hud-left').innerHTML =
+        `TOUR ${gameState.lap}/${gameState.maxLaps}<br/>POS ${rank}/${posTotal}<br/>DÉTRUIT : ${gameState.destroyed}`;
+      document.getElementById('hud-right').innerHTML =
+        `ANNEAUX : ${gameState.ringsCollected}/${gameState.totalRings}<br/>CHRONO : ${mins}:${secs}`;
+
+      const hpPct = Math.max(0, Math.min(100, Math.round(gameState.hp)));
+      document.getElementById('hp-txt').textContent = `${hpPct}%`;
+      document.getElementById('hp-bar').style.width = `${hpPct}%`;
+      document.getElementById('nitro-bar').style.width = `${Math.max(0, Math.min(100, gameState.nitro))}%`;
+      document.getElementById('ammo-txt').textContent = `${gameState.rockets}`;
+
+      // Cockpit POV
+      const kmh = Math.round(gameState.speed * 5.2);
+      const gear = Math.max(1, Math.min(6, Math.floor(kmh / 32) + 1));
+      document.getElementById('cockpit-speed').textContent = `${kmh}`;
+      document.getElementById('cockpit-gear').textContent = `${gear}`;
+      document.getElementById('cockpit-rockets').textContent = `${gameState.rockets}`;
+      const steerAngle = gameState.input.left ? -28 : gameState.input.right ? 28 : 0;
+      document.getElementById('cockpit-wheel').style.transform = `rotate(${steerAngle}deg)`;
+    }
+
+    // --- Modales ---
+    const garageModal = document.getElementById('garage-modal');
+    const settingsModal = document.getElementById('settings-modal');
+
+    document.getElementById('open-garage-btn').addEventListener('click', () => {
+      sfx.ensureCtx();
+      updateMenuUI();
+      garageModal.style.display = 'flex';
+    });
+    document.getElementById('close-garage-btn').addEventListener('click', () => {
+      garageModal.style.display = 'none';
+    });
+    document.getElementById('vehicle-select').addEventListener('change', (e) => {
+      saveData.vehicle = e.target.value;
+      persistSave();
+    });
+    document.getElementById('upgrade-btn').addEventListener('click', () => {
+      if (saveData.level < 30 && saveData.coins >= 100) {
+        saveData.coins -= 100;
+        saveData.level += 1;
+        sfx.ring();
+        persistSave();
+      } else if (saveData.level >= 30) {
+        statusMsg.textContent = 'Niveau maximum (30) atteint !';
+      } else {
+        statusMsg.textContent = 'Pas assez de pièces (100 🪙 requis).';
+      }
+    });
+
+    document.getElementById('open-settings-btn').addEventListener('click', () => {
+      sfx.ensureCtx();
+      updateMenuUI();
+      settingsModal.style.display = 'flex';
+    });
+    document.getElementById('close-settings-btn').addEventListener('click', () => {
+      saveData.quality = document.getElementById('quality-select').value;
+      saveData.volume = parseFloat(document.getElementById('volume-slider').value) || 0;
+      applyQuality();
+      persistSave();
+      settingsModal.style.display = 'none';
+    });
+
+    // --- Démarrage & Retour Menu ---
+    document.getElementById('start-btn').addEventListener('click', () => {
+      sfx.ensureCtx();
+      gameState.city = document.getElementById('city-select').value;
+      gameState.mode = document.getElementById('mode-select').value;
+      gameState.x = 0;
+      gameState.z = 0;
+      gameState.speed = 12;
+      gameState.hp = 100;
+      gameState.nitro = 100;
+      gameState.rockets = 10 + Math.floor(saveData.level / 5);
+      gameState.destroyed = 0;
+      gameState.ringsCollected = 0;
+      gameState.lap = 1;
+      gameState.elapsed = 0;
+      gameState.shieldTimer = 0;
+      gameState.paused = false;
+      gameState.active = true;
+
+      buildTrack(gameState.city, gameState.mode);
+      updateHUD();
+
+      splashEl.style.display = 'none';
+      hudEl.style.display = 'block';
+      introBanner.style.display = 'block';
+      cockpitOverlay.style.display = gameState.camMode === 1 ? 'block' : 'none';
+
+      setTimeout(() => {
+        introBanner.style.display = 'none';
+      }, 2200);
+    });
+
+    document.getElementById('menu-back-btn').addEventListener('click', () => {
+      gameState.active = false;
+      gameState.paused = false;
+      hudEl.style.display = 'none';
+      cockpitOverlay.style.display = 'none';
+      introBanner.style.display = 'none';
+      splashEl.style.display = 'flex';
+      updateMenuUI();
+    });
+
+    document.getElementById('pause-btn').addEventListener('click', () => {
+      if (!gameState.active) return;
+      gameState.paused = !gameState.paused;
+      document.getElementById('pause-btn').textContent = gameState.paused ? 'REPRENDRE' : 'PAUSE';
+    });
+
+    // --- Contrôles Tactiles & Clavier ---
+    function bindHold(id, prop) {
+      const el = document.getElementById(id);
+      const on = (e) => { e.preventDefault(); gameState.input[prop] = true; };
+      const off = (e) => { e.preventDefault(); gameState.input[prop] = false; };
+      el.addEventListener('pointerdown', on);
+      el.addEventListener('pointerup', off);
+      el.addEventListener('pointerleave', off);
+      el.addEventListener('pointercancel', off);
+    }
+    bindHold('btn-left', 'left');
+    bindHold('btn-right', 'right');
+    bindHold('btn-gas', 'gas');
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') gameState.input.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') gameState.input.right = true;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') gameState.input.gas = true;
+      if (e.key === 'Shift') gameState.input.nitro = true;
+      if (e.key === ' ') fireRocket();
+    });
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') gameState.input.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') gameState.input.right = false;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') gameState.input.gas = false;
+      if (e.key === 'Shift') gameState.input.nitro = false;
+    });
+
+    function fireRocket() {
+      if (!gameState.active || gameState.paused || gameState.rockets <= 0) return;
+      gameState.rockets -= 1;
+      sfx.rocket();
+      if (hasThree && worldGroup) {
+        const rMesh = new THREE.Mesh(
+          new THREE.ConeGeometry(0.25, 1.1, 8),
+          new THREE.MeshBasicMaterial({ color: 0xff5400 })
+        );
+        rMesh.rotation.x = Math.PI / 2;
+        rMesh.position.set(gameState.x, 1.1, gameState.z + 2.5);
+        worldGroup.add(rMesh);
+        rocketsList.push({ mesh: rMesh, x: gameState.x, z: gameState.z + 2.5, life: 2.0 });
+      }
+      updateHUD();
+    }
+
+    document.getElementById('btn-rocket').addEventListener('click', fireRocket);
+    document.getElementById('btn-nitro').addEventListener('click', () => {
+      if (!gameState.active || gameState.paused) return;
+      if (gameState.nitro >= 15) {
+        gameState.nitro = Math.max(0, gameState.nitro - 25);
+        gameState.speed = Math.min(46, gameState.speed + 14);
+        sfx.rocket();
+      }
+    });
+    document.getElementById('btn-shield').addEventListener('click', () => {
+      if (!gameState.active || gameState.paused) return;
+      gameState.shieldTimer = 5.0;
+      if (shieldMesh) shieldMesh.visible = true;
+      sfx.ring();
+    });
+    document.getElementById('btn-pulse').addEventListener('click', () => {
+      if (!gameState.active || gameState.paused) return;
+      sfx.pulse();
+      enemies.forEach((en) => {
+        if (!en.alive) return;
+        const dist = Math.hypot(en.x - gameState.x, en.z - gameState.z);
+        if (dist < 28) {
+          en.hp -= 45;
+          if (en.hp <= 0) {
+            en.alive = false;
+            en.mesh.visible = false;
+            gameState.destroyed += 1;
+            saveData.coins += 150;
+            persistSave();
+          }
+        }
+      });
+      updateHUD();
+    });
+    document.getElementById('btn-horn').addEventListener('click', () => {
+      sfx.horn();
+      pedestrians.forEach((p) => {
+        if (!p.alerted && Math.abs(p.mesh.position.z - gameState.z) < 28) {
+          p.alerted = true;
+          p.mesh.position.x += p.mesh.position.x < 0 ? -2.2 : 2.2;
+          sfx.pedestrianAlert();
+        }
+      });
+    });
+    document.getElementById('btn-cam').addEventListener('click', () => {
+      gameState.camMode = (gameState.camMode + 1) % 3;
+      cockpitOverlay.style.display = (gameState.active && gameState.camMode === 1) ? 'block' : 'none';
+    });
+
+    // --- Boucle principale ---
+    let lastTime = performance.now();
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+
+      if (gameState.active && !gameState.paused) {
+        gameState.elapsed += dt;
+
+        const boosting = gameState.input.nitro && gameState.nitro > 0;
+        if (boosting) {
+          gameState.nitro = Math.max(0, gameState.nitro - 28 * dt);
+        } else {
+          gameState.nitro = Math.min(100, gameState.nitro + 8 * dt);
+        }
+
+        const targetSpeed = boosting ? 42 : (gameState.input.gas ? 32 : 20);
+        gameState.speed += (targetSpeed - gameState.speed) * Math.min(1, dt * 3.5);
+
+        const steerSpeed = 13.5;
+        if (gameState.input.left) gameState.x -= steerSpeed * dt;
+        if (gameState.input.right) gameState.x += steerSpeed * dt;
+
+        if (Math.abs(gameState.x) > TRACK_HALF_W) {
+          gameState.x = Math.sign(gameState.x) * TRACK_HALF_W;
+          gameState.speed *= 0.88;
+        }
+
+        gameState.z += gameState.speed * dt;
+        if (gameState.z >= TRACK_LEN) {
+          gameState.z = 0;
+          if (gameState.lap < gameState.maxLaps) {
+            gameState.lap += 1;
+            rings.forEach(r => { r.collected = false; r.mesh.visible = true; });
+            gameState.ringsCollected = 0;
+            saveData.coins += 250;
+            persistSave();
+          } else {
+            saveData.coins += 500;
+            persistSave();
+            statusMsg.textContent = `Course terminée ! +500 🪙 (Détruit : ${gameState.destroyed})`;
+            document.getElementById('menu-back-btn').click();
+            return;
+          }
+        }
+
+        if (gameState.shieldTimer > 0) {
+          gameState.shieldTimer = Math.max(0, gameState.shieldTimer - dt);
+          if (shieldMesh) shieldMesh.visible = gameState.shieldTimer > 0;
+        }
+
+        // Roquettes
+        for (let i = rocketsList.length - 1; i >= 0; i--) {
+          const r = rocketsList[i];
+          r.z += 65 * dt;
+          r.life -= dt;
+          if (r.mesh) r.mesh.position.z = r.z;
+
+          let hitEnemy = false;
+          for (const en of enemies) {
+            if (!en.alive) continue;
+            if (Math.hypot(en.x - r.x, en.z - r.z) < 3.2) {
+              en.hp -= 50;
+              hitEnemy = true;
+              sfx.hit();
+              if (en.hp <= 0) {
+                en.alive = false;
+                en.mesh.visible = false;
+                gameState.destroyed += 1;
+                saveData.coins += 150;
+                persistSave();
+              }
+              break;
+            }
+          }
+
+          if (hitEnemy || r.life <= 0) {
+            if (r.mesh && worldGroup) worldGroup.remove(r.mesh);
+            rocketsList.splice(i, 1);
+          }
+        }
+
+        // Anneaux
+        rings.forEach((rg) => {
+          if (rg.collected) return;
+          rg.mesh.rotation.y += 2.2 * dt;
+          if (Math.hypot(rg.mesh.position.x - gameState.x, rg.mesh.position.z - gameState.z) < 2.8) {
+            rg.collected = true;
+            rg.mesh.visible = false;
+            gameState.ringsCollected += 1;
+            gameState.nitro = Math.min(100, gameState.nitro + 20);
+            saveData.coins += 50;
+            sfx.ring();
+            persistSave();
+          }
+        });
+
+        // Nids-de-poule
+        potholes.forEach((ph) => {
+          if (ph.hit) return;
+          if (Math.hypot(ph.mesh.position.x - gameState.x, ph.mesh.position.z - gameState.z) < 2.0) {
+            ph.hit = true;
+            gameState.speed *= 0.72;
+            if (gameState.shieldTimer <= 0) {
+              gameState.hp = Math.max(10, gameState.hp - 6);
+            }
+            sfx.hit();
+          }
+        });
+
+        // Ennemis IA
+        enemies.forEach((en) => {
+          if (!en.alive) return;
+          en.z += en.speed * dt;
+          if (en.z > TRACK_LEN) en.z = 10;
+          en.x += Math.sin(gameState.elapsed * 1.5 + en.z * 0.05) * 3.5 * dt;
+          en.mesh.position.set(en.x, 0, en.z);
+
+          if (Math.hypot(en.x - gameState.x, en.z - gameState.z) < 2.6) {
+            if (gameState.shieldTimer <= 0) {
+              gameState.hp = Math.max(10, gameState.hp - 12 * dt);
+            }
+          }
+        });
+
+        // Animaux
+        animals.forEach((a) => {
+          a.mesh.position.x = a.baseX + Math.sin(gameState.elapsed * 1.2 + a.phase) * 1.8;
+        });
+
+        if (hasThree && playerCar && camera) {
+          playerCar.position.set(gameState.x, 0, gameState.z);
+          playerCar.rotation.y = gameState.input.left ? 0.14 : gameState.input.right ? -0.14 : 0;
+
+          if (gameState.camMode === 1) {
+            camera.position.set(gameState.x, 1.85, gameState.z + 0.4);
+            camera.lookAt(gameState.x, 1.4, gameState.z + 25);
+          } else if (gameState.camMode === 2) {
+            camera.position.set(gameState.x, 18, gameState.z - 12);
+            camera.lookAt(gameState.x, 0, gameState.z + 18);
+          } else {
+            camera.position.set(gameState.x * 0.85, 5.5, gameState.z - 9.5);
+            camera.lookAt(gameState.x * 0.9, 1.2, gameState.z + 14);
+          }
+        }
+
+        updateHUD();
+      }
+
+      if (hasThree && renderer && scene && camera) {
+        renderer.render(scene, camera);
+      }
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
